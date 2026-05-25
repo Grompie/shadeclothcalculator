@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shade Cloth Calculator</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+        font-family: system-ui, sans-serif;
+        font-size: 14px;
+        background: #1a1a1a;
+      }
+
+      #canvas-container {
+        flex: 1;
+        position: relative;
+      }
+
+      #canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      #controls-panel {
+        width: 480px;
+        height: 100vh;
+        overflow-y: auto;
+        background: #2a2a2a;
+        color: #e0e0e0;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        border-left: 1px solid #444;
+      }
+
+      #controls-panel h1 {
+        font-size: 15px;
+        font-weight: 700;
+        color: #fff;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #444;
+      }
+
+      section {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      section h2 {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #888;
+        margin-bottom: 2px;
+      }
+
+      .input-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .input-row label {
+        flex: 1;
+        color: #ccc;
+      }
+
+      .input-row input {
+        width: 90px;
+        padding: 4px 6px;
+        background: #383838;
+        border: 1px solid #555;
+        border-radius: 4px;
+        color: #fff;
+        font-size: 13px;
+        text-align: right;
+      }
+
+      .input-row input:focus {
+        outline: none;
+        border-color: #4a9eff;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 12px;
+      }
+
+      .grid-2 .input-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+
+      .grid-2 .input-row input {
+        width: 100%;
+      }
+
+      .slider-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .slider-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .slider-header label {
+        color: #ccc;
+      }
+      .slider-header span {
+        color: #fff;
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      input[type='range'] {
+        width: 100%;
+        accent-color: #4a9eff;
+        cursor: pointer;
+      }
+
+      #sun-info {
+        background: #333;
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.8;
+      }
+
+      #sun-info .row {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      #below-horizon-warning {
+        color: #ff9944;
+        font-weight: 600;
+        margin-top: 4px;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        color: #ccc;
+        user-select: none;
+      }
+
+      .toggle-row input[type='checkbox'] {
+        width: 16px;
+        height: 16px;
+        accent-color: #4a9eff;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .measurement-label {
+        background: rgba(0, 0, 0, 0.78);
+        color: #fff;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font: 600 11px/1.5 system-ui, sans-serif;
+        white-space: nowrap;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .compass-label {
+        color: rgba(255, 255, 255, 0.75);
+        font: 700 13px/1 system-ui, sans-serif;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .compass-north {
+        color: #ff6644;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-container">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div id="controls-panel">
+      <h1>Shade Cloth Calculator</h1>
+
+      <section>
+        <h2>Location</h2>
+        <div class="input-row">
+          <label for="lat">Latitude</label>
+          <input type="number" id="lat" step="0.0001" min="-90" max="90" />
+        </div>
+        <div class="input-row">
+          <label for="lng">Longitude</label>
+          <input type="number" id="lng" step="0.0001" min="-180" max="180" />
+        </div>
+      </section>
+
+      <section>
+        <h2>Date &amp; Time</h2>
+        <div class="input-row">
+          <label for="date">Date</label>
+          <input type="date" id="date" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="time">Time</label>
+            <span id="time-display">--:--</span>
+          </div>
+          <input type="range" id="time" min="0" max="1439" step="1" />
+        </div>
+      </section>
+
+      <section>
+        <h2>Structure Size (m)</h2>
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="cloth-width">Width (E–W)</label>
+            <span id="cloth-width-display">--</span>
+          </div>
+          <input type="range" id="cloth-width" min="1" max="20" step="0.1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="cloth-depth">Depth (N–S)</label>
+            <span id="cloth-depth-display">--</span>
+          </div>
+          <input type="range" id="cloth-depth" min="1" max="20" step="0.1" />
+        </div>
+      </section>
+
+      <section>
+        <h2>Column Heights (m)</h2>
+        <div class="grid-2">
+          <div class="input-row"><label for="col-2">NW</label><input type="number" id="col-2" min="0.5" max="10" step="0.1" /></div>
+          <div class="input-row"><label for="col-3">NE</label><input type="number" id="col-3" min="0.5" max="10" step="0.1" /></div>
+          <div class="input-row"><label for="col-0">SW</label><input type="number" id="col-0" min="0.5" max="10" step="0.1" /></div>
+          <div class="input-row"><label for="col-1">SE</label><input type="number" id="col-1" min="0.5" max="10" step="0.1" /></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Attachment Heights (m)</h2>
+        <div class="grid-2">
+          <div class="input-row"><label for="att-2">NW</label><input type="number" id="att-2" min="0.5" max="10" step="0.1" /></div>
+          <div class="input-row"><label for="att-3">NE</label><input type="number" id="att-3" min="0.5" max="10" step="0.1" /></div>
+          <div class="input-row"><label for="att-0">SW</label><input type="number" id="att-0" min="0.5" max="10" step="0.1" /></div>
+          <div class="input-row"><label for="att-1">SE</label><input type="number" id="att-1" min="0.5" max="10" step="0.1" /></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Construction Position</h2>
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="pos-x">East / West</label>
+            <span id="pos-x-display">+0.0 m</span>
+          </div>
+          <input type="range" id="pos-x" min="-8" max="8" step="0.1" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="pos-z">North / South</label>
+            <span id="pos-z-display">+0.0 m</span>
+          </div>
+          <input type="range" id="pos-z" min="-8" max="8" step="0.1" value="0" />
+        </div>
+      </section>
+
+      <section>
+        <h2>Rotation</h2>
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="rotation">Clockwise rotation</label>
+            <span id="rotation-display">0°</span>
+          </div>
+          <input type="range" id="rotation" min="0" max="359" step="1" value="0" />
+        </div>
+      </section>
+
+      <section>
+        <h2>Measurements</h2>
+        <label class="toggle-row">
+          <input type="checkbox" id="show-measurements" />
+          <span>Show measurements</span>
+        </label>
+      </section>
+
+      <section>
+        <h2>Sun Position</h2>
+        <div id="sun-info">
+          <div class="row"><span>Altitude</span><span id="sun-altitude">--</span></div>
+          <div class="row"><span>Azimuth (compass)</span><span id="sun-azimuth">--</span></div>
+          <div id="below-horizon-warning" hidden>Sun below horizon — shadows hidden</div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
