@@ -26,7 +26,7 @@ type Listener = () => void;
 const listeners: Listener[] = [];
 
 export const state: AppState = {
-  columns: [{ height: 3.0 }, { height: 3.0 }, { height: 3.0 }, { height: 3.0 }],
+  columns: [{ height: 2.5 }, { height: 2.5 }, { height: 2.5 }, { height: 2.5 }],
   attachments: [{ height: 2.0 }, { height: 2.0 }, { height: 2.0 }, { height: 2.0 }],
   clothWidth: 4.0,
   clothDepth: 4.0,
