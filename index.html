@@ -69,6 +69,7 @@
         margin-bottom: 2px;
       }
 
+      /* Plain label+input row (date only) */
       .input-row {
         display: flex;
         align-items: center;
@@ -82,6 +83,41 @@
       }
 
       .input-row input {
+        width: 140px;
+        padding: 4px 6px;
+        background: #383838;
+        border: 1px solid #555;
+        border-radius: 4px;
+        color: #fff;
+        font-size: 13px;
+        color-scheme: dark;
+      }
+
+      .input-row input:focus {
+        outline: none;
+        border-color: #4a9eff;
+      }
+
+      /* ── Unified slider + number control ── */
+      .ctrl-row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .ctrl-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .ctrl-header label {
+        color: #ccc;
+        flex: 1;
+      }
+
+      .ctrl-num {
         width: 90px;
         padding: 4px 6px;
         background: #383838;
@@ -90,48 +126,18 @@
         color: #fff;
         font-size: 13px;
         text-align: right;
+        flex-shrink: 0;
       }
 
-      .input-row input:focus {
+      .ctrl-num:focus {
         outline: none;
         border-color: #4a9eff;
       }
 
-      .grid-2 {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 4px 12px;
-      }
-
-      .grid-2 .input-row {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 2px;
-      }
-
-      .grid-2 .input-row input {
-        width: 100%;
-      }
-
-      .slider-row {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .slider-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-
-      .slider-header label {
-        color: #ccc;
-      }
-      .slider-header span {
-        color: #fff;
-        font-weight: 600;
-        font-size: 13px;
+      /* time input needs dark color-scheme for the picker icon */
+      input[type='time'].ctrl-num {
+        text-align: center;
+        color-scheme: dark;
       }
 
       input[type='range'] {
@@ -140,6 +146,20 @@
         cursor: pointer;
       }
 
+      /* 2×2 grid for columns / attachments */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 12px;
+      }
+
+      .grid-2 .ctrl-num {
+        width: 58px;
+        font-size: 12px;
+        padding: 3px 5px;
+      }
+
+      /* Sun readout */
       #sun-info {
         background: #333;
         border-radius: 6px;
@@ -176,14 +196,13 @@
         flex-shrink: 0;
       }
 
+      /* CSS2D labels */
       .measurement-label {
         background: rgba(0, 0, 0, 0.78);
         color: #fff;
         padding: 2px 8px;
         border-radius: 3px;
-        font:
-          600 11px/1.5 system-ui,
-          sans-serif;
+        font: 600 11px/1.5 system-ui, sans-serif;
         white-space: nowrap;
         pointer-events: none;
         user-select: none;
@@ -191,9 +210,7 @@
 
       .compass-label {
         color: rgba(255, 255, 255, 0.75);
-        font:
-          700 13px/1 system-ui,
-          sans-serif;
+        font: 700 13px/1 system-ui, sans-serif;
         pointer-events: none;
         user-select: none;
       }
@@ -213,13 +230,19 @@
 
       <section>
         <h2>Location</h2>
-        <div class="input-row">
-          <label for="lat">Latitude</label>
-          <input type="number" id="lat" step="0.0001" min="-90" max="90" />
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="lat-val">Latitude</label>
+            <input type="number" id="lat-val" class="ctrl-num" step="0.0001" min="-90" max="90" />
+          </div>
+          <input type="range" id="lat-range" min="-90" max="90" step="0.01" />
         </div>
-        <div class="input-row">
-          <label for="lng">Longitude</label>
-          <input type="number" id="lng" step="0.0001" min="-180" max="180" />
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="lng-val">Longitude</label>
+            <input type="number" id="lng-val" class="ctrl-num" step="0.0001" min="-180" max="180" />
+          </div>
+          <input type="range" id="lng-range" min="-180" max="180" step="0.01" />
         </div>
       </section>
 
@@ -229,79 +252,127 @@
           <label for="date">Date</label>
           <input type="date" id="date" />
         </div>
-        <div class="slider-row">
-          <div class="slider-header">
-            <label for="time">Time</label>
-            <span id="time-display">--:--</span>
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="time-val">Time</label>
+            <input type="time" id="time-val" class="ctrl-num" />
           </div>
-          <input type="range" id="time" min="0" max="1439" step="1" />
+          <input type="range" id="time-range" min="0" max="1439" step="1" />
         </div>
       </section>
 
       <section>
         <h2>Structure Size (m)</h2>
-        <div class="slider-row">
-          <div class="slider-header">
-            <label for="cloth-width">Width (E–W)</label>
-            <span id="cloth-width-display">--</span>
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="cloth-width-val">Width (E–W)</label>
+            <input type="number" id="cloth-width-val" class="ctrl-num" min="1" max="20" step="0.1" />
           </div>
-          <input type="range" id="cloth-width" min="1" max="20" step="0.1" />
+          <input type="range" id="cloth-width-range" min="1" max="20" step="0.1" />
         </div>
-        <div class="slider-row">
-          <div class="slider-header">
-            <label for="cloth-depth">Depth (N–S)</label>
-            <span id="cloth-depth-display">--</span>
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="cloth-depth-val">Depth (N–S)</label>
+            <input type="number" id="cloth-depth-val" class="ctrl-num" min="1" max="20" step="0.1" />
           </div>
-          <input type="range" id="cloth-depth" min="1" max="20" step="0.1" />
+          <input type="range" id="cloth-depth-range" min="1" max="20" step="0.1" />
         </div>
       </section>
 
       <section>
         <h2>Column Heights (m)</h2>
         <div class="grid-2">
-          <div class="input-row"><label for="col-2">NW</label><input type="number" id="col-2" min="0.5" max="10" step="0.1" /></div>
-          <div class="input-row"><label for="col-3">NE</label><input type="number" id="col-3" min="0.5" max="10" step="0.1" /></div>
-          <div class="input-row"><label for="col-0">SW</label><input type="number" id="col-0" min="0.5" max="10" step="0.1" /></div>
-          <div class="input-row"><label for="col-1">SE</label><input type="number" id="col-1" min="0.5" max="10" step="0.1" /></div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="col-2-val">NW</label>
+              <input type="number" id="col-2-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="col-2-range" min="0.5" max="10" step="0.1" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="col-3-val">NE</label>
+              <input type="number" id="col-3-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="col-3-range" min="0.5" max="10" step="0.1" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="col-0-val">SW</label>
+              <input type="number" id="col-0-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="col-0-range" min="0.5" max="10" step="0.1" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="col-1-val">SE</label>
+              <input type="number" id="col-1-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="col-1-range" min="0.5" max="10" step="0.1" />
+          </div>
         </div>
       </section>
 
       <section>
         <h2>Attachment Heights (m)</h2>
         <div class="grid-2">
-          <div class="input-row"><label for="att-2">NW</label><input type="number" id="att-2" min="0.5" max="10" step="0.1" /></div>
-          <div class="input-row"><label for="att-3">NE</label><input type="number" id="att-3" min="0.5" max="10" step="0.1" /></div>
-          <div class="input-row"><label for="att-0">SW</label><input type="number" id="att-0" min="0.5" max="10" step="0.1" /></div>
-          <div class="input-row"><label for="att-1">SE</label><input type="number" id="att-1" min="0.5" max="10" step="0.1" /></div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="att-2-val">NW</label>
+              <input type="number" id="att-2-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="att-2-range" min="0.5" max="10" step="0.1" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="att-3-val">NE</label>
+              <input type="number" id="att-3-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="att-3-range" min="0.5" max="10" step="0.1" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="att-0-val">SW</label>
+              <input type="number" id="att-0-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="att-0-range" min="0.5" max="10" step="0.1" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-header">
+              <label for="att-1-val">SE</label>
+              <input type="number" id="att-1-val" class="ctrl-num" min="0.5" max="10" step="0.1" />
+            </div>
+            <input type="range" id="att-1-range" min="0.5" max="10" step="0.1" />
+          </div>
         </div>
       </section>
 
       <section>
         <h2>Construction Position</h2>
-        <div class="slider-row">
-          <div class="slider-header">
-            <label for="pos-x">East / West</label>
-            <span id="pos-x-display">+0.0 m</span>
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="pos-x-val">East / West</label>
+            <input type="number" id="pos-x-val" class="ctrl-num" min="-8" max="8" step="0.1" />
           </div>
-          <input type="range" id="pos-x" min="-8" max="8" step="0.1" value="0" />
+          <input type="range" id="pos-x-range" min="-8" max="8" step="0.1" value="0" />
         </div>
-        <div class="slider-row">
-          <div class="slider-header">
-            <label for="pos-z">North / South</label>
-            <span id="pos-z-display">+0.0 m</span>
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="pos-z-val">North / South</label>
+            <input type="number" id="pos-z-val" class="ctrl-num" min="-8" max="8" step="0.1" />
           </div>
-          <input type="range" id="pos-z" min="-8" max="8" step="0.1" value="0" />
+          <input type="range" id="pos-z-range" min="-8" max="8" step="0.1" value="0" />
         </div>
       </section>
 
       <section>
         <h2>Rotation</h2>
-        <div class="slider-row">
-          <div class="slider-header">
-            <label for="rotation">Clockwise rotation</label>
-            <span id="rotation-display">0°</span>
+        <div class="ctrl-row">
+          <div class="ctrl-header">
+            <label for="rotation-val">Clockwise rotation</label>
+            <input type="number" id="rotation-val" class="ctrl-num" min="0" max="359" step="1" />
           </div>
-          <input type="range" id="rotation" min="0" max="359" step="1" value="0" />
+          <input type="range" id="rotation-range" min="0" max="359" step="1" value="0" />
         </div>
       </section>
 

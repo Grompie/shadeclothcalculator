@@ -7,99 +7,111 @@ function getInput(id: string): HTMLInputElement {
   return document.getElementById(id) as HTMLInputElement;
 }
 
-function updateTimeDisplay(totalMinutes: number): void {
-  const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
-  const mm = String(totalMinutes % 60).padStart(2, '0');
-  document.getElementById('time-display')!.textContent = `${hh}:${mm}`;
+function syncPair(
+  rangeId: string,
+  valId: string,
+  get: () => number,
+  set: (v: number) => void,
+  onRefresh: () => void,
+): void {
+  const range = getInput(rangeId);
+  const val   = getInput(valId);
+  const init  = get();
+  range.value = String(init);
+  val.value   = String(init);
+
+  range.addEventListener('input', () => {
+    const v = parseFloat(range.value);
+    val.value = String(v);
+    set(v);
+    onRefresh();
+  });
+
+  val.addEventListener('input', () => {
+    const v = parseFloat(val.value);
+    if (isNaN(v)) return;
+    range.value = String(v);
+    set(v);
+    onRefresh();
+  });
 }
 
 export function initControls(onRefresh: RefreshCallback): void {
-  getInput('lat').value = String(state.latitude);
-  getInput('lng').value = String(state.longitude);
+  syncPair('lat-range', 'lat-val', () => state.latitude,  v => { state.latitude  = v; }, onRefresh);
+  syncPair('lng-range', 'lng-val', () => state.longitude, v => { state.longitude = v; }, onRefresh);
 
-  getInput('lat').addEventListener('input', e => {
-    state.latitude = parseFloat((e.target as HTMLInputElement).value) || 0;
-    onRefresh();
-  });
-  getInput('lng').addEventListener('input', e => {
-    state.longitude = parseFloat((e.target as HTMLInputElement).value) || 0;
-    onRefresh();
-  });
-
+  // Date
   const now = state.date;
   getInput('date').value = now.toISOString().split('T')[0];
+  getInput('date').addEventListener('input', () => syncDateTime(onRefresh));
 
-  const totalMinutes = now.getHours() * 60 + now.getMinutes();
-  getInput('time').value = String(totalMinutes);
-  updateTimeDisplay(totalMinutes);
-
-  const syncDateTime = () => {
-    const d = getInput('date').value;
-    const mins = parseInt(getInput('time').value, 10);
-    updateTimeDisplay(mins);
-    const hh = String(Math.floor(mins / 60)).padStart(2, '0');
-    const mm = String(mins % 60).padStart(2, '0');
-    state.date = new Date(`${d}T${hh}:${mm}:00`);
-    onRefresh();
-  };
-  getInput('date').addEventListener('input', syncDateTime);
-  getInput('time').addEventListener('input', syncDateTime);
-
-  getInput('cloth-width').value = String(state.clothWidth);
-  getInput('cloth-depth').value = String(state.clothDepth);
-  document.getElementById('cloth-width-display')!.textContent = state.clothWidth + ' m';
-  document.getElementById('cloth-depth-display')!.textContent = state.clothDepth + ' m';
-
-  getInput('cloth-width').addEventListener('input', e => {
-    state.clothWidth = Math.max(1, parseFloat((e.target as HTMLInputElement).value) || 4);
-    document.getElementById('cloth-width-display')!.textContent = state.clothWidth + ' m';
-    onRefresh();
+  // Time: range (0–1439 min) paired with <input type="time">
+  const timeRange = getInput('time-range');
+  const timeVal   = getInput('time-val');
+  const initMins  = now.getHours() * 60 + now.getMinutes();
+  timeRange.value = String(initMins);
+  timeVal.value   = minsToTimeStr(initMins);
+  timeRange.addEventListener('input', () => {
+    timeVal.value = minsToTimeStr(parseInt(timeRange.value, 10));
+    syncDateTime(onRefresh);
   });
-  getInput('cloth-depth').addEventListener('input', e => {
-    state.clothDepth = Math.max(1, parseFloat((e.target as HTMLInputElement).value) || 4);
-    document.getElementById('cloth-depth-display')!.textContent = state.clothDepth + ' m';
-    onRefresh();
+  timeVal.addEventListener('input', () => {
+    const mins = timeStrToMins(timeVal.value);
+    if (!isNaN(mins)) {
+      timeRange.value = String(mins);
+      syncDateTime(onRefresh);
+    }
   });
 
+  // Structure size
+  syncPair('cloth-width-range', 'cloth-width-val', () => state.clothWidth,  v => { state.clothWidth  = Math.max(1, v); }, onRefresh);
+  syncPair('cloth-depth-range', 'cloth-depth-val', () => state.clothDepth, v => { state.clothDepth = Math.max(1, v); }, onRefresh);
+
+  // Column + attachment heights with mutual clamping
   for (let i = 0; i < 4; i++) {
-    getInput(`col-${i}`).value = String(state.columns[i].height);
-    getInput(`att-${i}`).value = String(state.attachments[i].height);
+    const colRange = getInput(`col-${i}-range`);
+    const colVal   = getInput(`col-${i}-val`);
+    const attRange = getInput(`att-${i}-range`);
+    const attVal   = getInput(`att-${i}-val`);
 
-    getInput(`col-${i}`).addEventListener('input', e => {
-      const val = Math.max(0.5, parseFloat((e.target as HTMLInputElement).value) || 3);
-      state.columns[i].height = val;
-      if (state.attachments[i].height > val) {
-        state.attachments[i].height = val;
-        getInput(`att-${i}`).value = String(val);
+    colRange.value = String(state.columns[i].height);
+    colVal.value   = String(state.columns[i].height);
+    attRange.value = String(state.attachments[i].height);
+    attVal.value   = String(state.attachments[i].height);
+
+    const setCol = (raw: number) => {
+      const v = Math.max(0.5, raw);
+      state.columns[i].height = v;
+      colRange.value = String(v);
+      colVal.value   = String(v);
+      if (state.attachments[i].height > v) {
+        state.attachments[i].height = v;
+        attRange.value = String(v);
+        attVal.value   = String(v);
       }
       onRefresh();
-    });
+    };
 
-    getInput(`att-${i}`).addEventListener('input', e => {
-      const col = state.columns[i].height;
-      const val = Math.min(col, Math.max(0.5, parseFloat((e.target as HTMLInputElement).value) || 3));
-      state.attachments[i].height = val;
+    const setAtt = (raw: number) => {
+      const v = Math.min(state.columns[i].height, Math.max(0.5, raw));
+      state.attachments[i].height = v;
+      attRange.value = String(v);
+      attVal.value   = String(v);
       onRefresh();
-    });
+    };
+
+    colRange.addEventListener('input', () => setCol(parseFloat(colRange.value)));
+    colVal.addEventListener('input',   () => { const v = parseFloat(colVal.value);   if (!isNaN(v)) setCol(v); });
+    attRange.addEventListener('input', () => setAtt(parseFloat(attRange.value)));
+    attVal.addEventListener('input',   () => { const v = parseFloat(attVal.value);   if (!isNaN(v)) setAtt(v); });
   }
 
-  // Position sliders
-  const posXSlider = getInput('pos-x');
-  const posZSlider = getInput('pos-z');
-  posXSlider.value = String(state.positionX);
-  posZSlider.value = String(state.positionZ);
-  updatePositionDisplay();
+  // Construction position
+  syncPair('pos-x-range', 'pos-x-val', () => state.positionX,   v => { state.positionX   = v; }, onRefresh);
+  syncPair('pos-z-range', 'pos-z-val', () => state.positionZ,   v => { state.positionZ   = v; }, onRefresh);
 
-  posXSlider.addEventListener('input', () => {
-    state.positionX = parseFloat(posXSlider.value);
-    updatePositionDisplay();
-    onRefresh();
-  });
-  posZSlider.addEventListener('input', () => {
-    state.positionZ = parseFloat(posZSlider.value);
-    updatePositionDisplay();
-    onRefresh();
-  });
+  // Rotation
+  syncPair('rotation-range', 'rotation-val', () => state.rotationDeg, v => { state.rotationDeg = Math.round(v); }, onRefresh);
 
   // Measurements toggle
   const measToggle = getInput('show-measurements');
@@ -108,28 +120,25 @@ export function initControls(onRefresh: RefreshCallback): void {
     state.showMeasurements = measToggle.checked;
     onRefresh();
   });
-
-  // Rotation slider
-  const rotSlider = getInput('rotation');
-  rotSlider.value = String(state.rotationDeg);
-  updateRotationDisplay();
-  rotSlider.addEventListener('input', () => {
-    state.rotationDeg = parseInt(rotSlider.value, 10);
-    updateRotationDisplay();
-    onRefresh();
-  });
 }
 
-function updatePositionDisplay(): void {
-  const x = parseFloat((document.getElementById('pos-x') as HTMLInputElement).value);
-  const z = parseFloat((document.getElementById('pos-z') as HTMLInputElement).value);
-  document.getElementById('pos-x-display')!.textContent = (x >= 0 ? '+' : '') + x.toFixed(1) + ' m';
-  document.getElementById('pos-z-display')!.textContent = (z >= 0 ? '+' : '') + z.toFixed(1) + ' m';
+function minsToTimeStr(totalMins: number): string {
+  const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+  const mm = String(totalMins % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
 }
 
-function updateRotationDisplay(): void {
-  const deg = parseInt((document.getElementById('rotation') as HTMLInputElement).value, 10);
-  document.getElementById('rotation-display')!.textContent = deg + '°';
+function timeStrToMins(timeStr: string): number {
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + (m || 0);
+}
+
+function syncDateTime(onRefresh: RefreshCallback): void {
+  const d    = (document.getElementById('date')     as HTMLInputElement).value;
+  const time = (document.getElementById('time-val') as HTMLInputElement).value;
+  if (!d || !time) return;
+  state.date = new Date(`${d}T${time}:00`);
+  onRefresh();
 }
 
 export function updateSunReadout(appState: AppState): void {
